@@ -1,0 +1,38 @@
+@echo off
+REM Run from "x64 Native Tools Command Prompt for VS 2022" (NOT plain CMD).
+REM Pre-installs curl from vcpkg.json so CMake configure does not fail with
+REM "CMAKE_CXX_COMPILER not set" during manifest install.
+
+if "%VCPKG_ROOT%"=="" (
+  if exist "D:\Microsoft Visual Studio\VC\vcpkg\vcpkg.exe" (
+    set "VCPKG_ROOT=D:\Microsoft Visual Studio\VC\vcpkg"
+  ) else if exist "D:\dev\vcpkg\vcpkg.exe" (
+    set "VCPKG_ROOT=D:\dev\vcpkg"
+  ) else (
+    echo ERROR: VCPKG_ROOT is not set and vcpkg.exe was not found.
+    echo Set VCPKG_ROOT to your vcpkg folder, e.g. D:\dev\vcpkg
+    exit /b 1
+  )
+)
+
+echo Using VCPKG_ROOT=%VCPKG_ROOT%
+cd /d "%~dp0"
+
+"%VCPKG_ROOT%\vcpkg.exe" install --triplet x64-windows
+if errorlevel 1 (
+  echo Manifest install failed, trying direct package install...
+  "%VCPKG_ROOT%\vcpkg.exe" install curl:x64-windows
+)
+if errorlevel 1 (
+  echo.
+  echo vcpkg install failed. Use "x64 Native Tools Command Prompt for VS 2022".
+  exit /b 1
+)
+
+echo.
+echo Success. Next:
+echo   1. In Visual Studio: Project -^> Delete Cache and Reconfigure
+echo   2. Build -^> Build All
+echo   3. Or from this prompt:
+echo      cmake --preset windows-vcpkg-release
+echo      cmake --build out\build\x64-Release
